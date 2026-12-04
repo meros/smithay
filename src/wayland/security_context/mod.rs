@@ -124,7 +124,7 @@ where
     fn request(
         _state: &mut D,
         _client: &wayland_server::Client,
-        _manager: &WpSecurityContextManagerV1,
+        manager: &WpSecurityContextManagerV1,
         request: wp_security_context_manager_v1::Request,
         _data: &(),
         _dh: &DisplayHandle,
@@ -136,6 +136,13 @@ where
                 listen_fd,
                 close_fd,
             } => {
+                if !rustix::net::sockopt::socket_acceptconn(&listen_fd).unwrap_or(false) {
+                    manager.post_error(
+                        wp_security_context_manager_v1::Error::InvalidListenFd,
+                        "listen_fd is not a listening socket",
+                    );
+                    return;
+                }
                 let data = SecurityContextUserData(Mutex::new(Some(SecurityContextBuilder {
                     listen_fd: UnixListener::from(listen_fd),
                     close_fd,
