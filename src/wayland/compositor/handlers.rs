@@ -212,6 +212,9 @@ where
             }
             wl_surface::Request::Damage { x, y, width, height } => {
                 if width <= 0 || height <= 0 {
+                    if width < 0 || height < 0 {
+                        crate::wayland::log_ignored_once!("damage with a negative size");
+                    }
                     return;
                 }
 
@@ -308,6 +311,9 @@ where
             }
             wl_surface::Request::DamageBuffer { x, y, width, height } => {
                 if width <= 0 || height <= 0 {
+                    if width < 0 || height < 0 {
+                        crate::wayland::log_ignored_once!("damage with a negative size");
+                    }
                     return;
                 }
 
@@ -402,6 +408,9 @@ where
 
         match request {
             wl_region::Request::Add { x, y, width, height } => {
+                if width < 0 || height < 0 {
+                    crate::wayland::log_ignored_once!("a region with a negative size");
+                }
                 if width > 0 && height > 0 {
                     guard.rects.push((
                         RectangleKind::Add,
@@ -413,6 +422,9 @@ where
                 }
             }
             wl_region::Request::Subtract { x, y, width, height } => {
+                if width < 0 || height < 0 {
+                    crate::wayland::log_ignored_once!("a region with a negative size");
+                }
                 if width > 0 && height > 0 {
                     guard.rects.push((
                         RectangleKind::Subtract,

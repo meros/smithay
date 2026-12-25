@@ -45,6 +45,16 @@
 //! are not, for example).
 //!
 
+/// Log a value from a client that is ignored, the first time only: a client may repeat it with every
+/// frame.
+macro_rules! log_ignored_once {
+    ($what:literal) => {{
+        static LOGGED: std::sync::Once = std::sync::Once::new();
+        LOGGED.call_once(|| tracing::warn!(concat!("ignored from a client: ", $what)));
+    }};
+}
+pub(crate) use log_ignored_once;
+
 pub mod alpha_modifier;
 pub mod buffer;
 pub mod commit_timing;

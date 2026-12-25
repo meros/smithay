@@ -82,15 +82,12 @@ where
                 parent_width,
                 parent_height,
             } => {
+                // wlroots does not disconnect for this either: it is as if it was not set.
                 if parent_width < 0 || parent_height < 0 {
-                    positioner.post_error(
-                        xdg_positioner::Error::InvalidInput,
-                        "Invalid size for positioner's parent size.",
-                    );
-                } else {
-                    state.parent_size =
-                        (parent_width > 0 && parent_height > 0).then(|| (parent_width, parent_height).into());
+                    crate::wayland::log_ignored_once!("a negative parent size of a popup");
                 }
+                state.parent_size =
+                    (parent_width > 0 && parent_height > 0).then(|| (parent_width, parent_height).into());
             }
             xdg_positioner::Request::SetParentConfigure { serial } => {
                 state.parent_configure = Some(Serial::from(serial));

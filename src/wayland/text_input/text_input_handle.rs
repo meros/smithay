@@ -249,16 +249,29 @@ where
             }
             zwp_text_input_v3::Request::SetTextChangeCause { cause } => {
                 // Guard against clients sending us unknown values from future versions.
-                let cause = cause.into_result().unwrap_or(ChangeCause::Other);
+                let cause = cause.into_result().unwrap_or_else(|_| {
+                    crate::wayland::log_ignored_once!("an unknown text change cause");
+                    ChangeCause::Other
+                });
                 pending_state.text_change_cause = Some(cause);
             }
             zwp_text_input_v3::Request::SetContentType { hint, purpose } => {
                 // Guard against clients sending us unknown values from future versions.
-                let hint = ContentHint::from_bits_truncate(u32::from(hint));
-                let purpose = purpose.into_result().unwrap_or(ContentPurpose::Normal);
+                let hint = u32::from(hint);
+                if ContentHint::from_bits(hint).is_none() {
+                    crate::wayland::log_ignored_once!("an unknown text content hint");
+                }
+                let hint = ContentHint::from_bits_truncate(hint);
+                let purpose = purpose.into_result().unwrap_or_else(|_| {
+                    crate::wayland::log_ignored_once!("an unknown text content purpose");
+                    ContentPurpose::Normal
+                });
                 pending_state.content_type = Some((hint, purpose));
             }
             zwp_text_input_v3::Request::SetCursorRectangle { x, y, width, height } => {
+                if width < 0 || height < 0 {
+                    crate::wayland::log_ignored_once!("a text cursor with a negative size");
+                }
                 // A caret can be a line, but a fully empty rectangle has no cursor area.
                 pending_state.cursor_rectangle = (width >= 0 && height >= 0 && (width > 0 || height > 0))
                     .then(|| Rectangle::new((x, y).into(), (width, height).into()));
